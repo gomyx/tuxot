@@ -1,105 +1,110 @@
-# tuxot
+# vajaw
+The test suite feeds each edge case above through the index.ts entry point and compares the report byte for byte with a stored expectation.
 
-tuxot handles addr parse for email addresses and headers with no configuration and no third-party packages.
-
-tuxot - addr parse for email addresses and headers, in Python
+Defaults are strict; flags relax them.
 
 
 ## Documentation
 
 - [Usage guide](./USAGE.md): commands, flags and exit codes
 - [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about addr parse
+- [FAQ](./FAQ.md): common questions about list indent
 - [Changelog](./CHANGELOG.md): what changed in each release
 - [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/gomyx/tuxot/releases) and [wiki](https://github.com/gomyx/tuxot/wiki)
+- [Releases](https://github.com/fehoz/vajaw/releases) and [wiki](https://github.com/fehoz/vajaw/wiki)
 
-## Motivation
+## Why
 
-The short version: header lines must be folded under 998 characters. Also, a valid syntax says nothing about whether the mailbox exists.
+Exit status is 0 when every file passes, 1 when something needs attention, 2 on bad input. First, HTML blocks inside Markdown switch the parser into a different mode. Setext headings (underlined with === or ---) are easy to miss with a regex.
 
-## Getting it
+## Usage
 
-```sh
-pip install git+https://github.com/gomyx/tuxot
-```
 
-Single file, standard library only. Works on Python 3.10 or newer.
-
-## Running it
 
 ```sh
-python -m tuxot sample.email
+npx vajaw input.md
 ```
 
-From code:
 
-```python
-from main import run
 
-code = run(["--write", "sample.email"])
-raise SystemExit(code)
+No runtime dependencies.
+
+
+
+```ts
+import { run } from "./index";
+
+const status = run(["--report", "data.md"]);
+console.log(status);
 ```
 
-Exit codes: 0 clean, 1 findings, 2 unreadable input.
 
-## Flags
 
-| Option | Effect |
+Errors go to stderr and findings to stdout.
+
+## Edge cases it handles
+
+- CommonMark and GitHub Flavored Markdown disagree on some list and table edge cases.
+- Trailing double spaces create hard line breaks that editors often strip.
+- Heading anchors differ between renderers when titles contain punctuation or emoji.
+
+## Install
+
+
+
+```sh
+npm install github:fehoz/vajaw
+```
+
+
+
+Or from code: HTML blocks inside Markdown switch the parser into a different mode.
+
+## Options
+
+| Flag | What it does |
 |---|---|
-| `--limit N` | inspect at most N addresss |
-| `-` | read from stdin |
-| `--silent` | suppress output; rely on the exit code |
+| `--fix` | write a corrected copy next to the input |
+| `--quiet` | print nothing, only set the exit code |
+| `--report json` | print findings as one JSON object per line |
+| `--stdin` | read from standard input instead of a file |
 
-## What it catches
+## Limitations
 
-- The local part is case-sensitive by spec but almost never in practice.
-- Plus addressing (user+tag) is supported by many providers but not all.
-- Display names with commas must be quoted.
-- Internationalized addresses need SMTPUTF8 support end to end.
+vajaw is a small TypeScript tool for list indent on Markdown files: it reads input, reports what it finds, and exits with a clear status code.
 
-## Questions
+## Contributing
 
-**Does it work in pipelines?**
-That is the main use. Check the exit code, or parse the ndjson.
+It does not try to repair every malformed file; it reports what it cannot handle.
 
-**Will it modify my email addresses and headers?**
-No. `--write` creates a separate file and leaves the original alone.
+## Background
+
+Two details cause most bugs here. Second, setext headings (underlined with === or ---) are easy to miss with a regex. Heading anchors differ between renderers when titles contain punctuation or emoji. CommonMark and GitHub Flavored Markdown disagree on some list and table edge cases. The parser never guesses silently; it reports ambiguity. Fenced code blocks can use backticks or tildes, and the fence length matters.
+
+## Example report
 
 
-## Known gaps
-
-Only the common dialects are covered; exotic ones are reported as unknown.
-
-## Helping out
-
-If it mis-reports something, attach the input; that is all I need.
-
-## Notes on email addresses and headers
-
-Header lines must be folded under 998 characters. A valid syntax says nothing about whether the mailbox exists. The local part is case-sensitive by spec but almost never in practice. Plus addressing (user+tag) is supported by many providers but not all. Display names with commas must be quoted. Internationalized addresses need SMTPUTF8 support end to end.
-
-## Sample output
 
 ```
-tuxot [note] address #1: header lines must be folded under 998 characters
-tuxot [repair] address #2: a valid syntax says nothing about whether the mailbox exists
-tuxot [note] address #3: the local part is case-sensitive by spec but almost never in
-tuxot [repair] address #4: plus addressing (user+tag) is supported by many providers bu
-tuxot [repair] address #5: display names with commas must be quoted
-tuxot [note] address #6: internationalized addresses need SMTPUTF8 support end to end
-tuxot [pass] address #7: header lines must be folded under 998 characters
-tuxot [repair] address #8: a valid syntax says nothing about whether the mailbox exists
+vajaw: file 1: ok - HTML blocks inside Markdown switch the parser into a differe
+vajaw: file 2: warn - setext headings (underlined with === or ---) are easy to mis
+vajaw: file 3: fix - CommonMark and GitHub Flavored Markdown disagree on some lis
+vajaw: file 4: warn - trailing double spaces create hard line breaks that editors 
+vajaw: file 5: warn - heading anchors differ between renderers when titles contain
+vajaw: file 6: fix - fenced code blocks can use backticks or tildes, and the fenc
+vajaw: file 7: fix - HTML blocks inside Markdown switch the parser into a differe
 ```
 
-## Tests
 
-Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
 
-## Choices made
+## Testing
 
-Flags only, no config file. Ambiguity is reported, never guessed. Output is ordered and reproducible.
+vajaw: compact md utility for list indent (typescript) Tested with Node 20+.
 
-## History
+## Design choices
 
-- v0.1.0: initial tagged release.
+Small pull requests with a test case are welcome. Add a fixture and an expected report for every bug you fix. Trailing double spaces create hard line breaks that editors often strip.
+
+## Changelog
+
+- 0.1.0: first release.
